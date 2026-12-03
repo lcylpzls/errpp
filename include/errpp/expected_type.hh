@@ -20,6 +20,14 @@
 #include <utility>
 
 // 用特性宏判断，不看编译器版本号。
+// 注意：特性宏由 <version> 定义，必须先包含它再判断——否则同一份代码
+// 会因为「之前有没有人包含过 <expected>」而选到不同的实现，造成 ODR 冲突。
+#if defined(__has_include)
+#if __has_include(<version>)
+#include <version>
+#endif
+#endif
+
 #if defined(__has_include)
 #if __has_include(<expected>) && defined(__cpp_lib_expected) && \
     __cpp_lib_expected >= 202202L
@@ -83,6 +91,11 @@ class Expected {
 
   [[nodiscard]] T* operator->() { return &*value_; }
   [[nodiscard]] const T* operator->() const { return &*value_; }
+
+  /// 与 std::expected 对齐的取值接口。
+  [[nodiscard]] T& value() & { return *value_; }
+  [[nodiscard]] const T& value() const& { return *value_; }
+  [[nodiscard]] T&& value() && { return std::move(*value_); }
 
   [[nodiscard]] E& error() & noexcept { return error_; }
   [[nodiscard]] const E& error() const& noexcept { return error_; }
