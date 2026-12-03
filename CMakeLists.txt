@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.28)
-project(errpp LANGUAGES C CXX)
+project(errpp VERSION 0.1.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -14,14 +14,15 @@ endif()
 # 第三方：json++ 封装（vendored）。yyjson.c 按 C 编译，单独成库，
 # 不套用本项目的告警等级，避免第三方告警淹没本项目构建输出。
 add_library(errpp_jsonpp_vendor STATIC third_party/jsonpp/yyjson.c)
-target_include_directories(errpp_jsonpp_vendor SYSTEM
-  PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/third_party/jsonpp)
+target_include_directories(errpp_jsonpp_vendor SYSTEM PUBLIC
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/third_party/jsonpp>)
 set_target_properties(errpp_jsonpp_vendor PROPERTIES C_STANDARD 99)
 
 add_library(errpp STATIC src/kind.cc src/error.cc src/aggregate.cc src/expected.cc
   src/json.cc src/observe.cc src/backtrace.cc)
 target_include_directories(errpp PUBLIC
-  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>)
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+  $<INSTALL_INTERFACE:include>)
 target_link_libraries(errpp PRIVATE errpp_jsonpp_vendor)
 
 if(MSVC)
@@ -29,6 +30,33 @@ if(MSVC)
 else()
   target_compile_options(errpp PRIVATE -Wall -Wextra)
 endif()
+
+# 安装与包配置：让下游可以直接 find_package(errpp)。
+include(GNUInstallDirs)
+include(CMakePackageConfigHelpers)
+
+install(TARGETS errpp errpp_jsonpp_vendor
+  EXPORT errppTargets
+  ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+  RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(DIRECTORY include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+install(EXPORT errppTargets
+  FILE errppTargets.cmake
+  NAMESPACE errpp::
+  DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/errpp)
+
+configure_package_config_file(
+  ${CMAKE_CURRENT_SOURCE_DIR}/cmake/errppConfig.cmake.in
+  ${CMAKE_CURRENT_BINARY_DIR}/errppConfig.cmake
+  INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/errpp)
+write_basic_package_version_file(
+  ${CMAKE_CURRENT_BINARY_DIR}/errppConfigVersion.cmake
+  VERSION ${PROJECT_VERSION}
+  COMPATIBILITY SameMajorVersion)
+install(FILES
+  ${CMAKE_CURRENT_BINARY_DIR}/errppConfig.cmake
+  ${CMAKE_CURRENT_BINARY_DIR}/errppConfigVersion.cmake
+  DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/errpp)
 
 option(ERRPP_BUILD_TESTS "构建测试" ON)
 if(ERRPP_BUILD_TESTS)

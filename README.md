@@ -1,5 +1,7 @@
 # err++
 
+[![CI](https://github.com/lcylpzls/errpp/actions/workflows/ci.yml/badge.svg)](https://github.com/lcylpzls/errpp/actions/workflows/ci.yml)
+
 C++23 的结构化错误库：用 `std::expected` 的返回值传播错误，不依赖异常。
 一个错误不是一句话，而是**错误码 + 大类 + 消息 + 结构化字段 + 原因链 + 调用栈**，
 并且可以直接序列化成一行 JSON 输出。
@@ -194,6 +196,8 @@ cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
+测试框架从仓库内的源码包解出，**配置阶段不需要网络**。
+
 只想要库、不要测试：
 
 ```
@@ -202,7 +206,28 @@ cmake --build build
 ```
 
 产物是静态库 `errpp`，公开头文件在 `include/errpp/`。
-在自己的 CMake 工程里可以直接 `add_subdirectory(errpp)` 后 `target_link_libraries(app PRIVATE errpp)`。
+
+### 作为子目录使用
+
+```cmake
+add_subdirectory(third_party/errpp)
+target_link_libraries(app PRIVATE errpp)
+```
+
+### 安装后使用
+
+```
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DERRPP_BUILD_TESTS=OFF
+cmake --build build
+cmake --install build --prefix /path/to/prefix
+```
+
+安装内容包括静态库、公开头文件与 CMake 包配置。之后在下游工程里：
+
+```cmake
+find_package(errpp REQUIRED)
+target_link_libraries(app PRIVATE errpp::errpp)
+```
 
 ## 目录结构
 
@@ -243,7 +268,7 @@ json++ 与 yyjson 的类型只出现在 `src/`，不会出现在公开头文件�
 
 - Windows 上的调用栈只有返回地址，没有函数名（符号化需要额外引入 DbgHelp）。
 - 字段与消息使用 `std::string`，构造错误会发生内存分配；这不是零分配库。
-- 目前只提供 CMake 集成，没有独立的 `install()` 导出与包配置。
+- 只提供 CMake 集成（`add_subdirectory` 或 `find_package`），没有提供其它构建系统的描述文件。
 - 接口仍在演进，不承诺版本间的二进制兼容。
 
 ## 许可
