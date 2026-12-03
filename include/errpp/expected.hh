@@ -1,19 +1,21 @@
-// 与 std::expected / std::error_code 的互操作。
+// 与 expected / std::error_code 的互操作。
 //
 // 设计边界：
+//   * 返回类型用 `errpp::Expected<T, E>`：C++23 下就是 `std::expected`，
+//     C++20 下是库内等价实现（见 expected_type.hh）。
 //   * 只提供「把 Error 放进 expected」与「从 expected 取出 Error」的薄辅助，
-//     不包装 std::expected 本身，也不改变它的语义。
+//     不重新发明 expected 本身。
 //   * std::error_code 桥接是单向的：errno / Win32 错误码 → Error，
 //     不提供 Error → std::error_code——结构化错误压不回一个整数域。
 
 #ifndef ERRPP_INCLUDE_ERRPP_EXPECTED_HH_
 #define ERRPP_INCLUDE_ERRPP_EXPECTED_HH_
 
-#include <expected>
 #include <system_error>
 
 #include "errpp/code.hh"
 #include "errpp/error.hh"
+#include "errpp/expected_type.hh"
 #include "errpp/kind.hh"
 
 namespace errpp {
@@ -34,14 +36,14 @@ Error FromErrno(int errno_value,
 
 /// 若 `expected` 处于错误态，取出其中的 `Error`；否则返回空错误。
 template <class T>
-[[nodiscard]] Error TakeError(const std::expected<T, Error>& value) {
+[[nodiscard]] Error TakeError(const Expected<T, Error>& value) {
   return value.has_value() ? Error{} : value.error();
 }
 
 /// 无异常传播：`expected` 有值时返回它，否则原样把错误传出去。
 /// 用法：`return errpp::Forward(step());`
 template <class T>
-[[nodiscard]] std::expected<T, Error> Forward(std::expected<T, Error> value) {
+[[nodiscard]] Expected<T, Error> Forward(Expected<T, Error> value) {
   return value;
 }
 
@@ -50,7 +52,7 @@ template <class T>
 /// 可选糖：把内层错误原样向上传。
 ///
 /// 用法：
-///   std::expected<int, errpp::Error> Run() {
+///   errpp::Expected<int, errpp::Error> Run() {
 ///     ERRPP_TRY(step, DoStep());
 ///     return *step + 1;
 ///   }
@@ -60,7 +62,7 @@ template <class T>
 #define ERRPP_TRY(name, expr)                                    \
   auto&& name = (expr);                                          \
   if (!(name))                                                   \
-    return ::std::unexpected(::std::move(name).error());          \
+    return ::errpp::unexpected(::std::move(name).error());        \
   static_assert(true, "ERRPP_TRY 需要以分号结尾")
 
 #endif  // ERRPP_INCLUDE_ERRPP_EXPECTED_HH_

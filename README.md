@@ -2,7 +2,10 @@
 
 [![CI](https://github.com/lcylpzls/errpp/actions/workflows/ci.yml/badge.svg)](https://github.com/lcylpzls/errpp/actions/workflows/ci.yml)
 
-C++23 的结构化错误库：用 `std::expected` 的返回值传播错误，不依赖异常。
+C++20 / C++23 的结构化错误库：用 `expected` 的返回值传播错误，不依赖异常。
+
+> **语言基线**：C++23 下 `errpp::Expected<T, E>` 就是 `std::expected<T, E>`；
+> C++20 下是库内等价实现。用 `-DERRPP_CXX_STANDARD=20` 切换（默认 23）。
 一个错误不是一句话，而是**错误码 + 大类 + 消息 + 结构化字段 + 原因链 + 调用栈**，
 并且可以直接序列化成一行 JSON 输出。
 

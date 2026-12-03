@@ -13,9 +13,9 @@ using errpp::Kind;
 
 namespace {
 
-std::expected<int, Error> Ok(int v) { return v; }
-std::expected<int, Error> Fail() {
-  return std::unexpected(Error(Code{"BOOM"}, Kind::kInternal, "炸了"));
+errpp::Expected<int, Error> Ok(int v) { return v; }
+errpp::Expected<int, Error> Fail() {
+  return errpp::unexpected(Error(Code{"BOOM"}, Kind::kInternal, "炸了"));
 }
 
 }  // namespace

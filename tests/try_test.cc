@@ -11,12 +11,12 @@ namespace {
 
 constexpr Code kBoom{"BOOM"};
 
-std::expected<int, Error> Step(int value, bool fail) {
-  if (fail) return std::unexpected(Error(kBoom, Kind::kInternal, "炸了"));
+errpp::Expected<int, Error> Step(int value, bool fail) {
+  if (fail) return errpp::unexpected(Error(kBoom, Kind::kInternal, "炸了"));
   return value;
 }
 
-std::expected<int, Error> RunSteps(bool fail_first, bool fail_second) {
+errpp::Expected<int, Error> RunSteps(bool fail_first, bool fail_second) {
   ERRPP_TRY(first, Step(1, fail_first));
   ERRPP_TRY(second, Step(2, fail_second));
   return *first + *second;
