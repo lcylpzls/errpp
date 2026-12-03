@@ -27,6 +27,9 @@ target_link_libraries(errpp PRIVATE errpp_jsonpp_vendor)
 
 if(MSVC)
   target_compile_options(errpp PRIVATE /W4)
+  # 公开头文件含中文注释（UTF-8 无 BOM），下游也必须按 UTF-8 解析，
+  # 否则 MSVC 会按本地代码页解读，可能把注释的尾字节和下一行粘在一起。
+  target_compile_options(errpp INTERFACE /utf-8)
 else()
   target_compile_options(errpp PRIVATE -Wall -Wextra)
 endif()
